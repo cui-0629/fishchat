@@ -126,6 +126,11 @@ App 会把你说的话录音上传到你配置的语音识别服务，把识别�
 
 欢迎 issue / PR。提交前请看一眼 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
 
+## 源码
+
+- GitHub：<https://github.com/cui-0629/fishchat>
+- Gitee：<https://gitee.com/xvanxvan/fishchat>
+
 ## 许可
 
 [MIT](LICENSE)
