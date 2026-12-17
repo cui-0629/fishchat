@@ -1,0 +1,32 @@
+# 构建产物
+build/
+dist/
+*.apk
+*.ap_
+*.dex
+*.class
+
+# 签名
+*.keystore
+*.jks
+*.p12
+
+# 本地密钥/服务器配置
+local.properties
+secrets.properties
+
+# 调试过程产物
+shots/
+*.log
+cfg_test.txt
+waitdev*.ps1
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini

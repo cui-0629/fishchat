@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-33 build-tools;34.0.0'
+
+      - name: 构建
+        run: |
+          chmod +x build.sh server/clean.sh
+          ./build.sh
+
+      - name: 校验签名
+        run: |
+          $ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner verify --print-certs dist/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fishchat-apk
+          path: dist/*.apk
+          if-no-files-found: error
