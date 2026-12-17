@@ -2,6 +2,7 @@
 build/
 dist/
 *.apk
+!release/*.apk
 *.ap_
 *.dex
 *.class
