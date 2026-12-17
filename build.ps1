@@ -4,8 +4,8 @@
 $ErrorActionPreference = "Stop"
 $proj = $PSScriptRoot
 
-$VERSION = "1.1.0"
-$VCODE   = 2
+$VERSION = "1.2.0"
+$VCODE   = 3
 $APKNAME = "大肥鱼-$VERSION.apk"
 
 # ---------- 找 SDK ----------

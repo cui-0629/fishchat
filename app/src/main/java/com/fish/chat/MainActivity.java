@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -13,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Vibrator;
 import android.text.InputType;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -58,16 +60,50 @@ public class MainActivity extends Activity {
     private TextView talk;
     private TextView reply;
     private TextView hint;
+    /** 圆屏手表（如 Watch 4 圆表）：内容要往里缩，方表为 false。 */
+    private boolean isRound;
 
     private String sessionId;
     private volatile boolean busy;
     private boolean recording;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+    /**
+     * 屏幕自适应：所有方表（320~500 像素宽）都能用。
+     *
+     * 做法是把 densityDpi 按「短边相对 186dp」缩放，改完之后全 App 的 dp / sp
+     * 一起等比放大或缩小，不用在每个 View 上写系数。
+     * 372×430（OPPO Watch 2）算 1.0 基准；小表缩到 0.86，大表放到 1.18。
+     */
+    @Override
+    protected void attachBaseContext(Context base) {
+        Context c = fitScreen(base);
+        super.attachBaseContext(c);
+    }
+
+    private static Context fitScreen(Context base) {
+        try {
+            DisplayMetrics dm = base.getResources().getDisplayMetrics();
+            float shortDp = Math.min(dm.widthPixels, dm.heightPixels) / dm.density;
+            float s = shortDp / 186f;
+            if (s < 0.86f) s = 0.86f;
+            if (s > 1.18f) s = 1.18f;
+            if (Math.abs(s - 1f) < 0.04f) return base;
+            Configuration cfg = new Configuration(base.getResources().getConfiguration());
+            cfg.densityDpi = Math.round(cfg.densityDpi * s);
+            return base.createConfigurationContext(cfg);
+        } catch (Throwable t) {
+            return base;
+        }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         cfg = Config.load(this);
+        try {
+            isRound = getResources().getConfiguration().isScreenRound();
+        } catch (Throwable ignore) { }
         client = new FishClient(cfg);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
@@ -103,8 +139,7 @@ public class MainActivity extends Activity {
         debugEntry();
     }
 
-    /** 每次启动清掉两天前的临时录音，别让缓存一直长。 */    private void cleanCache() {
-        try {
+    /** 每次启动清掉两天前的临时录音，别让缓存一直长。 */    private void cleanCache() {        try {
             File dir = getCacheDir();
             File[] fs = dir.listFiles();
             if (fs == null) return;
@@ -130,7 +165,12 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(8), dp(5), dp(8), dp(7));
+        if (isRound) {
+            // 圆表要往里缩一圈，不然文字会被弧边切掉；方表正常留白
+            root.setPadding(dp(15), dp(17), dp(15), dp(15));
+        } else {
+            root.setPadding(dp(8), dp(5), dp(8), dp(7));
+        }
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -192,7 +232,10 @@ public class MainActivity extends Activity {
         talk.setBackground(pill(ACCENT, 26));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         blp.topMargin = dp(4);
-        talk.setLayoutParams(blp);
+        if (isRound) {
+            blp.leftMargin = dp(4);
+            blp.rightMargin = dp(4);
+        }        talk.setLayoutParams(blp);
         talk.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
                 int a = e.getActionMasked();
@@ -245,7 +288,8 @@ public class MainActivity extends Activity {
 
         final FrameLayout mask = new FrameLayout(this);
         mask.setBackgroundColor(0xF5070B10);
-        mask.setPadding(dp(5), dp(4), dp(5), dp(4));
+        mask.setPadding(isRound ? dp(14) : dp(5), isRound ? dp(16) : dp(4),
+                isRound ? dp(14) : dp(5), isRound ? dp(14) : dp(4));
 
         ScrollView sc = new ScrollView(this);
         sc.setFillViewport(false);
